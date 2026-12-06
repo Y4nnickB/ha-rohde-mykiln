@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- **Fixed** while the kiln cooled down at the end of a program ("Afkoelen bij maximale snelheid"), *Phase* stayed on *Heating up* and *Heating up* stayed on, because myKiln reported `is_cooling` as false. A firing status that says the kiln is cooling (Dutch, English, German, French) now also counts as cooling down.
+
 ## 0.7.0
 Based on a recorded glaze firing (ST310, Dutch account).
 - **Fixed** *Heating up* stayed on while the kiln held its top temperature ("Soak"); it is now off during a hold.

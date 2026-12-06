@@ -137,6 +137,29 @@ def test_cooling_after_program(parser):
     assert kiln.ramp_rate is None and kiln.duration_minutes == 693
 
 
+def test_cooling_text_without_is_cooling(parser):
+    """6 Dec 2026: myKiln reported is_cooling false while cooling at the end of the program."""
+    kiln = parser.parse_kiln(_raw(firing_status="Afkoelen bij maximale snelheid", is_cooling=False,
+                                  firing_percentage=100, temperature_1="336°C"))
+    assert kiln.is_cooling and not kiln.is_heating and not kiln.is_holding
+    assert kiln.phase == "cooling" and kiln.ramp_rate is None
+
+
+@pytest.mark.parametrize("text", ["Cooling down", "Cooling at full speed", "Abkühlen", "Afkoelen"])
+def test_cooling_texts(parser, text):
+    assert parser.is_cooling_text(text)
+
+
+@pytest.mark.parametrize("text", ["Stoken bij 150 °C/hr", "Soak", "Heating", "-", None])
+def test_not_cooling_texts(parser, text):
+    assert not parser.is_cooling_text(text)
+
+
+def test_cooling_text_ignored_when_not_firing(parser):
+    kiln = parser.parse_kiln(_raw(is_firing=False, firing_status="Afkoelen", is_cooling=False))
+    assert not kiln.is_cooling and kiln.phase == "idle"
+
+
 def test_offline_before_firing(parser):
     kiln = parser.parse_kiln(_raw(
         is_communicating=False, is_firing=False, firing_status="-", kiln_status_summary="Offline",
