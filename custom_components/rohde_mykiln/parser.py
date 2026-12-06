@@ -18,6 +18,9 @@ _MINUTES_RE = re.compile(r"(\d+)\s*(?:mins?|minutes?|minuten|m)\b", re.I)
 _RATE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*°?\s*([CF])\s*/\s*(?:hrs?|hours?|h|uur|u|std|stunde)\b", re.I)
 # firing_status while holding at temperature; myKiln sends "Soak" (also in a Dutch account).
 _HOLD_RE = re.compile(r"\b(?:soak\w*|hold\w*|houd\w*|halte\w*)\b", re.I)
+# firing_status while cooling down. myKiln does not always set is_cooling: a programmed
+# end segment "Afkoelen bij maximale snelheid" (nl, 6 Dec 2026) came with is_cooling false.
+_COOL_RE = re.compile(r"(?:afkoel\w*|cool\w*|abk[üu]hl\w*|refroid\w*)", re.I)
 # myKiln sends "-" for fields that have no value (no program, not firing).
 _PLACEHOLDERS = frozenset({"-", "--", "–", "—"})
 
@@ -118,6 +121,12 @@ def is_hold_text(value: Any) -> bool:
     return bool(text and _HOLD_RE.search(text))
 
 
+def is_cooling_text(value: Any) -> bool:
+    """True for a firing status that says the kiln is cooling down."""
+    text = _text(value)
+    return bool(text and _COOL_RE.search(text))
+
+
 def to_int(value: Any) -> int | None:
     try:
         return int(float(value))
@@ -216,8 +225,8 @@ def parse_kiln(raw: dict[str, Any], info: KilnInfo | None = None) -> KilnData | 
         temps.append(value)
         unit = unit or found_unit
     is_firing = bool(raw.get("is_firing"))
-    is_cooling = bool(raw.get("is_cooling"))
     firing_status = raw.get("firing_status")
+    is_cooling = bool(raw.get("is_cooling")) or (is_firing and is_cooling_text(firing_status))
     is_holding = is_firing and not is_cooling and is_hold_text(firing_status)
     return KilnData(
         kiln_id=kiln_id,
